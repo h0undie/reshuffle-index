@@ -1,0 +1,45 @@
+# Copy to .github/workflows/build-index.yml in your fork of balatro-mod-index,
+# and copy build-index.ps1 to scripts/build-index.ps1 in that same fork.
+#
+# Rebuilds index.json (the file the mod manager downloads) whenever a mod changes.
+name: Build mod index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mods/**"
+      - "scripts/build-index.ps1"
+      - ".github/workflows/build-index.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build index.json
+        shell: pwsh
+        run: ./scripts/build-index.ps1 -RepoRoot . -Output index.json
+
+      - name: Commit index.json if it changed
+        run: |
+          git add index.json
+          if git diff --cached --quiet; then
+            echo "index.json unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild index.json"
+          git push
