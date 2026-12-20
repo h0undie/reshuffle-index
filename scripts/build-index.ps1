@@ -9,7 +9,7 @@
   Output shape:
     { "count": N, "mods": [ { "id", "meta", "description", "thumbnail_url"?, "updated_at"? } ] }
 
-  "meta" is the mod's meta.json copied as-is. "thumbnail_url" is relative to the
+  "meta" is the mod's meta.json, normalized to strict JSON. "thumbnail_url" is relative to the
   repo root and only present when the mod has a thumbnail.jpg.
 
   Works in Windows PowerShell 5.1 and PowerShell 7 (GitHub Actions: shell: pwsh).
@@ -77,7 +77,7 @@ foreach ($dir in (Get-ChildItem $modsDir -Directory | Sort-Object Name)) {
 
     $parts = New-Object System.Collections.Generic.List[string]
     $parts.Add('"id":' + (ConvertTo-JsonString $id))
-    $parts.Add('"meta":' + $metaRaw)
+    $parts.Add('"meta":' + ($meta | ConvertTo-Json -Depth 20 -Compress)) # re-serialize: pwsh 7 accepts trailing commas the app rejects
     $parts.Add('"description":' + (ConvertTo-JsonString $description))
     if (Test-Path (Join-Path $dir.FullName "thumbnail.jpg")) {
         $thumb = "mods/" + [Uri]::EscapeDataString($id) + "/thumbnail.jpg"
